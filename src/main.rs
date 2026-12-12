@@ -93,6 +93,7 @@ fn daemon() -> cdp::Result<()> {
         return Ok(());
     }
     let mut attempts = Attempts::default();
+    let mut startup = true;
     let mut missing = 0;
     loop {
         let mut child = Command::new("luna-send")
@@ -146,7 +147,13 @@ fn daemon() -> cdp::Result<()> {
                 return Ok(());
             }
             match event {
-                Ok(active) => attempts.foreground(active),
+                Ok(active) => {
+                    // Enabling from the settings UI leaves NPO in the background.
+                    // Check for that case once, then rely on foreground events.
+                    let open = active || (startup && matches!(cdp::page(), Ok(Some(_))));
+                    startup = false;
+                    attempts.foreground(open);
+                }
                 Err(mpsc::RecvTimeoutError::Disconnected) => break,
                 _ => (),
             }
@@ -174,6 +181,19 @@ fn main() -> cdp::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn leaving_cancels_pending_retry_without_forgetting_target() {
+        let mut state = Attempts {
+            last: Some("abc".into()),
+            ..Default::default()
+        };
+        state.foreground(true);
+        assert!(state.next.is_some());
+        state.foreground(false);
+        assert!(state.next.is_none());
+        assert_eq!(state.last.as_deref(), Some("abc"));
+    }
+
     #[test]
     fn events() {
         assert_eq!(
