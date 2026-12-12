@@ -1,15 +1,15 @@
 {
   "id": "dev.homebrew.npofix",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "web",
   "title": "NPO Start Fix",
   "appDescription": "Block Topspin analytics and prevent queue-related freezes in the official NPO Start app.",
   "iconUri": "https://raw.githubusercontent.com/jpcoenen/webos-npo-fix/main/app/largeIcon.png",
   "sourceUrl": "https://github.com/jpcoenen/webos-npo-fix",
   "rootRequired": true,
-  "ipkUrl": "https://github.com/jpcoenen/webos-npo-fix/releases/download/v0.1.1/dev.homebrew.npofix_0.1.1_arm.ipk",
+  "ipkUrl": "https://github.com/jpcoenen/webos-npo-fix/releases/download/v0.1.2/dev.homebrew.npofix_0.1.2_arm.ipk",
   "ipkHash": {
-    "sha256": "d069037673e05f5bf06b0e4537c026407614cb07c8eb8f49a017335874fc1cf7"
+    "sha256": "562935628c964fdbb5799e5527944454f928f3a89a5e91c716cedbc09db0f832"
   },
-  "ipkSize": 339622
+  "ipkSize": 340240
 }
