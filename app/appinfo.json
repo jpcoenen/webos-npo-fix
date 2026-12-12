@@ -1,0 +1,13 @@
+{
+  "id": "dev.homebrew.npofix",
+  "version": "0.1.0",
+  "vendor": "jpcoenen",
+  "type": "web",
+  "main": "index.html",
+  "title": "NPO Start Fix",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "iconColor": "#102c38",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true
+}

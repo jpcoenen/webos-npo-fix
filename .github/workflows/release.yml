@@ -1,0 +1,43 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+concurrency: publish
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone using the remote repository's SHA-256 object format
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git clone --no-checkout "https://github.com/$GITHUB_REPOSITORY.git" .
+          git checkout --detach "$GITHUB_SHA"
+      - name: Check release version
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(jq -r .version app/appinfo.json)"
+          test "$GITHUB_REF_NAME" = "v$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')"
+      - name: Test and package
+        run: |
+          rustup target add armv7-unknown-linux-musleabihf
+          cargo test --locked
+          node tests/shim.cjs
+          node --check app/app.js
+          bash build-ipk.sh
+          python3 make-index.py dist/*.ipk
+      - name: Publish IPK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.ipk --verify-tag --title "NPO Start Fix $GITHUB_REF_NAME" --generate-notes
+      - name: Publish repository metadata
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add homebrew
+          git commit -m "Publish Homebrew Channel index for $GITHUB_REF_NAME"
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main

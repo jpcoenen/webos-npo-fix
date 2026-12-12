@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>NPO Start Fix</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0a1e29;color:#f5fbfb;font:32px Arial,sans-serif}
+main{width:1480px;margin:142px auto}
+header{display:flex;align-items:center;margin-bottom:75px}
+img{width:112px;margin-right:32px}
+h1{font-size:72px;margin:0;letter-spacing:-2px}
+p{color:#b4cad2;margin:12px 0;line-height:1.45}
+section{display:flex;background:#153443;border-radius:26px;padding:48px 0}
+div{flex:1;padding:0 48px;border-right:2px solid #33515c}
+div:last-child{border:0}
+small{display:block;color:#9ebdc8;font-size:28px;margin-bottom:22px}
+strong{font-size:38px}
+nav{margin:70px 0 42px}
+button{color:white;background:#235064;border:none;border-radius:18px;font:bold 36px Arial;padding:28px 48px;margin-right:28px}
+button:focus,button:hover{outline:none;background:#79efd1;color:#0a1e29;box-shadow:0 0 0 5px #0a1e29,0 0 0 9px white}
+#note{color:#79efd1}
+</style></head>
+<body><main>
+<header><img src="largeIcon.png" alt=""><article><h1>NPO Start Fix</h1>
+<p>Block Topspin analytics and prevent queue-related freezes.</p></article></header>
+<section>
+<div><small>Background service</small><strong id="daemon">Checking…</strong></div>
+<div><small>NPO Start</small><strong id="page">Checking…</strong></div>
+<div><small>Event queue</small><strong id="queue">—</strong></div>
+</section>
+<nav><button id="toggle">Enable fix</button><button id="clear">Clear queue now</button></nav>
+<p id="note">Checking Homebrew Channel…</p>
+<p>The fix starts automatically when enabled. A large queue may cause one reload.</p>
+</main><script src="app.js"></script></body></html>
