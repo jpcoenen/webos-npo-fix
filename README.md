@@ -18,11 +18,13 @@ Requires an ARMv7-compatible TV, Homebrew Channel's root exec service and boot h
 
 The utility links its startup script at `/var/lib/webosbrew/init.d/61-npofix` and stores enabled state in `/home/root/npofix/config.json`. A Rust process subscribes to foreground app events via Luna. When NPO Start enters the foreground, the process briefly attaches to its DevTools target, removes only `Govolte_queue`, wraps fetch in memory and disconnects. It remembers the patched target ID. If the stored queue exceeds 50,000 characters, it reloads the page first to discard the in-memory backlog.
 
+On supported NPO player versions, the fix also skips the stream tracker's repeated playback-position analytics callback. This avoids session and date calculations on each video time update. A capture listener detects new trackers without polling. Other player callbacks stay intact. If NPO changes its internal player interface, the fetch block still works. This optimization does not prevent Chromium's periodic low-memory garbage collection.
+
 Requests to topspin.npo.nl and atconnect.npo.nl receive a synthetic successful response. Other fetches pass through. The utility does not edit LG Store files, login data or DNS settings. Requests made before attachment or by other networking APIs may still reach NPO.
 
 While the status screen is visible it checks the page every four seconds. If another inspector holds the target, wait for it to detach. If retries have expired, leave and reopen NPO Start. A manual page reload with the same target ID can also require fully closing and relaunching NPO Start.
 
-**Disable fix** removes the hook and stops the daemon. A running daemon detects package replacement and restarts itself, or cleans up the hook on removal after a short grace period. It tries to restore fetch immediately. If the page was busy, fully closing NPO Start discards the in-memory changes. Disable before uninstalling if the daemon is stopped.
+**Disable fix** removes the hook and stops the daemon. A running daemon detects package replacement and restarts itself, or cleans up the hook on removal after a short grace period. It tries to restore fetch and the current tracker immediately and detach the media listener. If the page was busy, fully closing NPO Start discards the in-memory changes. Disable before uninstalling if the daemon is stopped.
 
 ## Build and release
 

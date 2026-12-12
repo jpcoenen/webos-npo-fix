@@ -1,6 +1,6 @@
 {
   "id": "dev.homebrew.npofix",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "vendor": "jpcoenen",
   "type": "web",
   "main": "index.html",

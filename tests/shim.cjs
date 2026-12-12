@@ -5,8 +5,32 @@ const storage = new Map([['npoid.token','untouched'],['Govolte_queue','x'.repeat
 let reloads = 0;
 const original = function (...args) { return [this,...args]; };
 const window = {fetch:original};
+let listener, adds = 0;
+const stacks = [];
+const document = {
+  getElementsByTagName(name) {
+    assert.equal(name, 'page-stack-display');
+    return stacks;
+  }
+};
+window.ShadyDOM = {nativeMethods:{
+  addEventListener(name, fn, capture) {
+    assert.equal(this,document);
+    assert.equal(name,'timeupdate');
+    assert.equal(capture,true);
+    listener = fn;
+    adds++;
+  },
+  removeEventListener(name, fn, capture) {
+    assert.equal(this,document);
+    assert.equal(name,'timeupdate');
+    assert.equal(capture,true);
+    assert.equal(fn,listener);
+    listener = null;
+  }
+}};
 const context = {
-  window, Blob,
+  window, Blob, document,
   location:{origin:'https://smarttv.npoplayer.nl', reload(){reloads++;}},
   localStorage:{getItem:k=>storage.get(k), removeItem:k=>storage.delete(k)}
 };
@@ -19,6 +43,19 @@ const run = action => vm.runInNewContext(source + '(' + JSON.stringify(action) +
   const wrapper = window.fetch;
   assert.equal(run('patch'),'patched');
   assert.equal(window.fetch,wrapper);
+  assert.equal(adds,1);
+  const time = () => 'analytics';
+  const pause = () => 'pause';
+  const first = {time,pause}, second = {time};
+  const props = {streamTracker:first};
+  stacks.push({}, {_pageChange:{page:{player:{npoTagProps:props}}}}, {_pageChange:{}});
+  listener();
+  assert.equal(first.time(),undefined);
+  assert.equal(first.pause,pause);
+  props.streamTracker = second;
+  listener();
+  assert.equal(first.time,time);
+  assert.equal(second.time(),undefined);
   for (const arg of ['https://topspin.npo.nl/web-event',{url:'https://atconnect.npo.nl/event'}]) {
     const response = await window.fetch(arg);
     assert.ok(response.ok && response.status === 204);
@@ -31,5 +68,19 @@ const run = action => vm.runInNewContext(source + '(' + JSON.stringify(action) +
   assert.equal(run('status').bytes,0);
   assert.equal(run('restore'),'restored');
   assert.equal(window.fetch,original);
+  assert.equal(listener,null);
+  assert.equal(second.time,time);
+  // Live upgrade from the fetch-only shim on an existing stream.
+  window.__npoTopspinPatched = true;
+  document.addEventListener = window.ShadyDOM.nativeMethods.addEventListener;
+  document.removeEventListener = window.ShadyDOM.nativeMethods.removeEventListener;
+  delete window.ShadyDOM;
+  assert.equal(run('patch'),'patched');
+  assert.equal(second.time(),undefined);
+  const other = () => 'replaced';
+  second.time = other;
+  run('restore');
+  assert.equal(second.time,other);
+  assert.equal(listener,null);
   assert.equal(storage.get('npoid.token'),'untouched');
 })();
