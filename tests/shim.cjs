@@ -30,7 +30,7 @@ window.ShadyDOM = {nativeMethods:{
   }
 }};
 const context = {
-  window, Blob, document,
+  window, Blob, Response, document,
   location:{origin:'https://smarttv.npoplayer.nl', reload(){reloads++;}},
   localStorage:{getItem:k=>storage.get(k), removeItem:k=>storage.delete(k)}
 };
@@ -39,7 +39,13 @@ const run = action => vm.runInNewContext(source + '(' + JSON.stringify(action) +
   assert.equal(run('patch'),'reloaded');
   assert.equal(reloads,1);
   assert.equal(storage.has('Govolte_queue'),false);
-  assert.equal(run('patch'),'patched');
+  assert.equal(run('patch'),'waiting');
+  assert.equal(run('patch-noreload'),'waiting');
+  delete window.__npoFixReloading; // newly loaded document, same target
+  storage.set('Govolte_queue','x'.repeat(50001));
+  assert.equal(run('status').count,null);
+  assert.equal(run('patch-noreload'),'patched');
+  assert.equal(reloads,1);
   const wrapper = window.fetch;
   assert.equal(run('patch'),'patched');
   assert.equal(window.fetch,wrapper);
@@ -56,8 +62,11 @@ const run = action => vm.runInNewContext(source + '(' + JSON.stringify(action) +
   listener();
   assert.equal(first.time,time);
   assert.equal(second.time(),undefined);
+  assert.equal(run('status').trackerActive,true);
   for (const arg of ['https://topspin.npo.nl/web-event',{url:'https://atconnect.npo.nl/event'}]) {
     const response = await window.fetch(arg);
+    assert.equal(await response.clone().text(),'');
+    assert.equal(response.headers.get('content-type'),null);
     assert.ok(response.ok && response.status === 204);
   }
   const url = 'https://other.invalid/?url=https://topspin.npo.nl/';
@@ -77,10 +86,29 @@ const run = action => vm.runInNewContext(source + '(' + JSON.stringify(action) +
   delete window.ShadyDOM;
   assert.equal(run('patch'),'patched');
   assert.equal(second.time(),undefined);
+  assert.equal(run('status').trackerActive,true);
   const other = () => 'replaced';
   second.time = other;
   run('restore');
   assert.equal(second.time,other);
   assert.equal(listener,null);
+  run('patch');
+  const inner = window.fetch;
+  function outside(){return inner.apply(this,arguments)}
+  window.fetch = outside;
+  assert.equal(run('status').patched,false);
+  assert.equal(run('patch'),'patched');
+  const endpoint = 'https://topspin.npo.nl/web-event';
+  assert.equal((await window.fetch(endpoint)).status,204);
+  run('restore');
+  assert.equal(window.fetch,outside);
+  assert.deepEqual(window.fetch(endpoint),[window,endpoint]);
+  assert.equal(run('status').patched,false);
+  run('patch');
+  window.fetch = original;
+  assert.equal(run('status').patched,false);
+  run('patch');
+  assert.equal((await window.fetch(endpoint)).status,204);
+  run('restore');
   assert.equal(storage.get('npoid.token'),'untouched');
 })();

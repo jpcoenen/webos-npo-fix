@@ -13,14 +13,16 @@ case "${1:-boot}" in
   disable)
     rm -f "$H" "$D/config.json"
     # Allow the daemon to detach and restore the current page.
-    flock -w 8 "$D/lock" true || exit 1
+    "$A/npofix" wait-stop
     exit 0 ;;
   status)
     if [ -f "$D/config.json" ] && [ -L "$H" ]; then echo enabled; else echo disabled; fi
-    if pidof npofix >/dev/null; then echo running; else echo stopped; fi
+    "$A/npofix" running
     exec "$A/npofix" status ;;
   clear) exec "$A/npofix" clear ;;
   boot) [ -f "$D/config.json" ] || exit 0 ;;
   *) exit 1 ;;
 esac
-nohup "$A/npofix" daemon </dev/null >/dev/null 2>&1 &
+set -- "$A/npofix" daemon
+if command -v setsid >/dev/null 2>&1; then set -- setsid "$@"; fi
+nohup "$@" </dev/null >/dev/null 2>&1 &
